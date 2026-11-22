@@ -1,3 +1,16 @@
+#Autoři: Denis Bastián, Natalie Sokalská
+
+"""
+Prohlášení: Návrh skriptu a algoritmu byl vytvořen autory (forma, pojmenování 
+bylo převzato ze skriptu poskytnutém na cvičení)
+AI (Claude) byla použita k pomoci při hledání chyb,
+nedostatků a návrhu implementace výpočtu a vizualizace křivosti
+
+"""
+
+
+
+
 
 # METHOD 3: ACCELERATED SEARCH USING A KD-TREE
 # Computation of spatial density + curvature (PCA, knn = 30)

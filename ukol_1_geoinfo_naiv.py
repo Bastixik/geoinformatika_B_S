@@ -1,4 +1,16 @@
 
+#Autoři: Denis Bastián, Natalie Sokalská
+
+"""
+Prohlášení: Návrh skriptu a algoritmu byl vytvořen autory (forma, pojmenování 
+bylo převzato ze skriptu poskytnutém na cvičení)
+AI (Claude) byla použita k pomoci při hledání chyb,
+nedostatků
+
+"""
+
+
+
 # METHOD 1: NAIVE (NEAREST NEIGBOUR SEARCH)
 # Spatial density computation + computation time 
 
@@ -83,6 +95,7 @@ def benchmarkPointCount(X, Y, Z):
     return sizes, times, d_aver, rho
 
 
+
 # Plot: computation time as a function of input set size
 
 def drawTimes(sizes, times):
@@ -94,6 +107,9 @@ def drawTimes(sizes, times):
     plt.grid(True)
     plt.tight_layout()
     plt.show()
+
+
+
 
 
 # MAIN PROGRAM
