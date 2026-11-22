@@ -15,7 +15,7 @@ from matplotlib.colors import LinearSegmentedColormap
 
 
 INPUT_FILE = r"C:\Users\denis\Desktop\škola\mgr\geoinformatika\ukol\tree_18.txt"
-MAX_POINTS = 50
+MAX_POINTS = 200
 
 
 #Loading file
@@ -179,14 +179,13 @@ def computeCurvature(X, Y, Z, idxs, voxel_dict, knn=30):
 
 
 #Density
-def computeDensity(X, Y, Z, idxs, voxel_dict, knn=30):
+def computeDensity(X, Y, Z, idxs, voxel_dict):
     d_sum = 0
+    valid_points = 0
 
     for i in range(len(X)):
-        #Get hash of the current point's voxel
-        h = idxs[i]
-
         #Get points only from the current voxel
+        h = idxs[i]
         candidates = voxel_dict[h]
 
         #Remove the current point
@@ -195,29 +194,22 @@ def computeDensity(X, Y, Z, idxs, voxel_dict, knn=30):
         if len(candidates) == 0:
             continue
 
-        #Calculate distances to candidate points
-        distances = []
+        d_min = np.inf
 
         for j in candidates:
-            distance = np.sqrt(
-                (X[i] - X[j])**2 +
-                (Y[i] - Y[j])**2 +
-                (Z[i] - Z[j])**2
-            )
+            distance = np.sqrt((X[i] - X[j])**2 + (Y[i] - Y[j])**2 + (Z[i] - Z[j])**2)
 
-            distances.append(distance)
+            if distance < d_min:
+                d_min = distance
 
-        #Select up to knn nearest neighbors
-        n_neighbors = min(knn, len(distances))
-        nearest_distances = np.partition(distances, n_neighbors - 1)[:n_neighbors]
-
-        #Average distance to nearest neighbors
-        d_point = np.mean(nearest_distances)
-
-        d_sum = d_sum + d_point
+        d_sum = d_sum + d_min
+        valid_points += 1
 
     #Average nearest-neighbor distance
-    d_aver = d_sum / len(X)
+    if valid_points == 0:
+        return np.nan, np.nan
+
+    d_aver = d_sum / valid_points
 
     #Overall density
     rho = 1 / d_aver**3
@@ -340,21 +332,20 @@ print("\nCalculating curvature and density...")
 curvature = computeCurvature(X, Y, Z, boxIndexes, voxel_dict, knn=30)
 
 #Calculating density
-d_aver, rho = computeDensity(X, Y, Z, boxIndexes, voxel_dict, knn=30)
+d_aver, rho = computeDensity(X, Y, Z, boxIndexes, voxel_dict)
 print("Density:", rho)
 
 
 #Printing the results
 numberOfBoxes = len(octree)
 
-print("\n======================================")
-print("OCTREE RESULTS")
-print("======================================")
+print("\nOCTREE RESULTS")
 print("Number of final boxes:", numberOfBoxes)
-print("Number of splits:", numberOfSplits)
 print("Tree depth:", maxDepth)
 print("Run time:", buildTime, "seconds")
-print("Average nearest-neighbor distance:", d_aver)
+print("Average nearest-neighbor distance:", d_aver, "m")
+print("Density:", rho, "points/m^3")
+print("Average curvature:", np.mean(curvature))
 
 #Benchmark - calculation time depending on input size
 print("\nBenchmarking Octree...")

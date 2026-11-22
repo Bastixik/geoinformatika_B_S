@@ -322,7 +322,7 @@ d_aver, rho, curvature, elapsed_time = runVoxelization(X, Y, Z, n_r)
 
 #Print results
 print("\nVoxelization results:")
-print("Average nearest-neighbor distance:", d_aver)
+print("Average nearest-neighbor distance:", d_aver, "m")
 print("Density:", rho)
 print("Average curvature:", np.mean(curvature))
 print("Runtime:", elapsed_time, "seconds")
