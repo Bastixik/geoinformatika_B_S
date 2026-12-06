@@ -1,0 +1,105 @@
+
+#Autoři: Denis Bastián, Natalie Sokalská
+
+"""
+Prohlášení: Návrh skriptu a algoritmu byl vytvořen autory 
+AI (Claude Opus 5.5) byla použita k pomoci při hledání chyb,
+nedostatků a k pomoci při tvorbě dendogramu a scatterplotů
+
+"""
+
+# HIERARCHICKÉ SHLUKOVÁNÍ
+# (Wardova metoda)
+# vlastní výpočet + dendrogram + scatterploty s porovnáním
+
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy.cluster.hierarchy import dendrogram   
+
+# Načtení dat a výběr pásem
+data = pd.read_csv("data_ukol2/data_ukol2/vsechny_tridy_spojene.csv")
+X = data[["Red", "Green", "Blue", "NIR"]].values.astype(float)
+ 
+# Standardizace
+X = (X - X.mean(axis=0)) / X.std(axis=0)
+
+# Každý pixel je samostatný shluk
+n = len(X)
+centra = X.copy()
+velikosti = np.ones(n)
+prirazeni = np.arange(n)
+id_shluku = list(range(n))    # "jméno" každého shluku pro dendrogram
+historie = []                 # zápis každého spojení
+POCET_SHLUKU = 5
+
+# Slučujeme až do jednoho shluku 
+# (aby byl možný nákres dendogramu)
+krok = 0
+while len(centra) > 1:
+    # když zbývá 5 shluků, uložíme si přiřazení pixelů
+    if len(centra) == POCET_SHLUKU:
+        data["Shluk"] = prirazeni.copy()
+
+    # Wardova vzdálenost všech dvojic: (nA * nB) / (nA + nB) * ||cA - cB||^2
+    rozdil = centra[:, None, :] - centra[None, :, :]
+    vzd2 = (rozdil ** 2).sum(axis=2)
+    nA = velikosti[:, None]
+    nB = velikosti[None, :]
+    delta = (nA * nB) / (nA + nB) * vzd2
+    np.fill_diagonal(delta, np.inf)
+
+
+    # dvojice s nejmenší vzdáleností
+    a, b = np.unravel_index(np.argmin(delta), delta.shape)
+    a, b = min(a, b), max(a, b)
+
+    # zápis do historie [shluk 1, shluk 2, výška spojení, počet pixelů]
+    historie.append([id_shluku[a], id_shluku[b], np.sqrt(2 * delta[a, b]), velikosti[a] + velikosti[b]])
+
+    # spojení shluků a a b
+    centra[a] = (velikosti[a] * centra[a] + velikosti[b] * centra[b]) / (velikosti[a] + velikosti[b])
+    velikosti[a] = velikosti[a] + velikosti[b]
+    prirazeni[prirazeni == b] = a
+    prirazeni[prirazeni > b] -= 1
+
+    # nový shluk dostane nové jméno, shluk b zmizí
+    id_shluku[a] = n + krok
+    del id_shluku[b]
+    centra = np.delete(centra, b, axis=0)
+    velikosti = np.delete(velikosti, b)
+    krok += 1
+
+# Tabulka
+print(pd.crosstab(data["Shluk"], data["Trida"]))
+
+# Dendrogram (z historie spojení)
+plt.figure(figsize=(10, 5))
+dendrogram(np.array(historie), truncate_mode="lastp", p=30)
+plt.title("Dendrogram")
+plt.ylabel("Vzdálenost")
+plt.savefig("dendrogram_ward_vlastni.png", dpi=200)
+plt.show()
+
+# Scatterplot Red // NIR: vlevo skutečné třídy, vpravo nalezené shluky
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
+
+for trida in data["Trida"].unique():
+    vyber = data[data["Trida"] == trida]
+    ax1.scatter(vyber["Red"], vyber["NIR"], s=5, label=trida)
+ax1.set_title("Skutečné třídy")
+ax1.set_xlabel("Red")
+ax1.set_ylabel("NIR")
+ax1.legend()
+
+for shluk in sorted(data["Shluk"].unique()):
+    vyber = data[data["Shluk"] == shluk]
+    ax2.scatter(vyber["Red"], vyber["NIR"], s=5, label="shluk " + str(shluk))
+ax2.set_title("Shluky – hierarchický výpočet")
+ax2.set_xlabel("Red")
+ax2.set_ylabel("NIR")
+ax2.legend()
+
+plt.savefig("scatter_ward_vlastni.png", dpi=200)
+plt.show()
