@@ -101,8 +101,6 @@ centroids = scaler.inverse_transform(kmeans.cluster_centers_)
 
 centroids = pd.DataFrame(centroids, columns=INPUT_BANDS)
 
-print("\nCluster centroids:")
-
 
 # Results
 
