@@ -1,3 +1,4 @@
+
 # Autoři: Denis Bastián, Natalie Sokalská
 
 """
@@ -24,7 +25,7 @@ SCRIPT_DIRECTORY = os.path.dirname(os.path.abspath(__file__))
 INPUT_FILE = os.path.join(SCRIPT_DIRECTORY, "vsechny_tridy_spojene.csv")
 
 # Output directory
-OUTPUT_DIRECTORY = os.path.join(SCRIPT_DIRECTORY,"vysledky_kmeans")
+OUTPUT_DIRECTORY = os.path.join(SCRIPT_DIRECTORY, "vysledky_kmeans")
 
 os.makedirs(OUTPUT_DIRECTORY, exist_ok=True)
 
@@ -47,7 +48,7 @@ TOL = 0.0001
 RANDOM_STATE = 42
 
 # Centroid initialization method
-INITIALIZATION = "k-means++"
+INITIALIZATION = "random"
 
 # Spectral bands used as input for K-means
 INPUT_BANDS = [
@@ -63,9 +64,20 @@ data = pd.read_csv(INPUT_FILE, encoding="utf-8-sig")
 # Are all required columns present in the input file?
 required_columns = INPUT_BANDS + ["Trida"]
 
+missing_columns = [
+    column for column in required_columns
+    if column not in data.columns
+]
+
+if missing_columns:
+    raise ValueError(f"Missing columns: {missing_columns}")
+
 # Convert spectral values to numeric format
 for band in INPUT_BANDS:
     data[band] = pd.to_numeric(data[band], errors="coerce")
+
+# Remove records with missing values
+data = data.dropna(subset=required_columns).copy()
 
 
 # Each pixel represents one point in a four-dimensional space
@@ -117,7 +129,9 @@ result_columns += ["Trida", "Shluk"]
 summary = data[result_columns].copy()
 
 # Use cluster numbering starting from zero
-summary["Shluk"] = summary["Shluk"].apply(lambda cluster: f"Cluster {cluster}")
+summary["Shluk"] = summary["Shluk"].apply(
+    lambda cluster: f"Cluster {cluster}"
+)
 
 summary.to_csv(
     os.path.join(
