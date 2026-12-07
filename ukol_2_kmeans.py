@@ -1,4 +1,3 @@
-
 # Autoři: Denis Bastián, Natalie Sokalská
 
 """
@@ -14,7 +13,6 @@ import os
 import pandas as pd
 import matplotlib.pyplot as plt
 from sklearn.cluster import KMeans
-from sklearn.preprocessing import StandardScaler
 
 
 # Settings
@@ -84,11 +82,6 @@ data = data.dropna(subset=required_columns).copy()
 
 X = data[INPUT_BANDS].values.astype(float)
 
-# Standardize spectral bands
-scaler = StandardScaler()
-
-X = scaler.fit_transform(X)
-
 
 # Main K-means clustering
 print("\nRunning K-means...")
@@ -108,10 +101,10 @@ data["Shluk"] = kmeans.fit_predict(X)
 
 # Centroids creation
 
-# Convert centroids back to the original spectral values
-centroids = scaler.inverse_transform(kmeans.cluster_centers_)
-
-centroids = pd.DataFrame(centroids, columns=INPUT_BANDS)
+centroids = pd.DataFrame(
+    kmeans.cluster_centers_,
+    columns=INPUT_BANDS
+)
 
 
 # Results
@@ -163,7 +156,8 @@ confusion_table = pd.crosstab(
     fill_value=0
 )
 
-fig, ax = plt.subplots(figsize=(9, 6))
+# Wider figure so that 10 cluster labels fit
+fig, ax = plt.subplots(figsize=(13, 6))
 
 image = ax.imshow(
     confusion_table.values,
@@ -173,7 +167,7 @@ image = ax.imshow(
 ax.set_xticks(range(N_CLUSTERS))
 ax.set_yticks(range(len(reference_classes)))
 
-ax.set_xticklabels(cluster_labels)
+ax.set_xticklabels(cluster_labels, rotation=45, ha="right")
 ax.set_yticklabels(reference_classes)
 
 ax.set_xlabel("K-means clusters")
@@ -214,7 +208,7 @@ plt.close()
 fig, (ax1, ax2) = plt.subplots(
     1,
     2,
-    figsize=(12, 5)
+    figsize=(14, 6)
 )
 
 
@@ -237,13 +231,12 @@ ax1.legend()
 
 
 # Right chart of K-means clusters
-cluster_colors = [
-    "blue",
-    "green",
-    "red",
-    "orange",
-    "purple"
-]
+
+# Colors generated from a colormap, works for any number of clusters
+# (tab10 has exactly 10 colors; for more clusters the colors repeat,
+# in that case use plt.cm.tab20)
+cmap = plt.cm.tab10
+cluster_colors = [cmap(i % cmap.N) for i in range(N_CLUSTERS)]
 
 for cluster in range(N_CLUSTERS):
     selected_data = data[data["Shluk"] == cluster]
@@ -272,7 +265,7 @@ ax2.scatter(
 ax2.set_title("Clusters – K-means")
 ax2.set_xlabel("Red")
 ax2.set_ylabel("NIR")
-ax2.legend()
+ax2.legend(fontsize=8, markerscale=2)
 
 plt.tight_layout()
 
