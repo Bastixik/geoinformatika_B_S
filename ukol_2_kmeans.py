@@ -256,7 +256,7 @@ ax2.scatter(
     centroids["NIR"],
     color="black",
     marker="X",
-    s=120,
+    s=50,
     label="Centroids",
     edgecolors="white",
     linewidths=1
